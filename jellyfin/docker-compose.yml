@@ -1,0 +1,49 @@
+services:
+  jellyfin:
+    image: jellyfin/jellyfin
+    container_name: jellyfin
+    # Optional - specify the uid and gid you would like Jellyfin to use instead of root
+    user: 1000:1000
+    ports:
+      - 8096:8096/tcp
+      - 7359:7359/udp
+    volumes:
+      - ./config:/config
+      - ./cache:/cache
+      - type: bind
+        source: ./movies
+        target: /media
+      - type: bind
+        source: ./songs
+        target: /media2
+      - type: bind
+        source: ./photos
+        target: /media3
+    restart: 'unless-stopped'
+    # Optional - alternative address used for autodiscovery
+    environment:
+      - JELLYFIN_PublishedServerUrl=http://192.168.1.3
+    # Optional - may be necessary for docker healthcheck to pass if running in host network mode
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    labels:
+    # explicit "true" enables Traefik for this specific container
+    - "traefik.enable=true"
+    # The Rule: "If someone asks for jellyfin.lab.local..."
+    - "traefik.http.routers.jellyfin.rule=Host(`jellyfin.lab.local`)"
+    
+    # The Entrypoint: "...listen on the web door (Port 80)"
+    - "traefik.http.routers.jellyfin.entrypoints=web"
+    
+    # THE CRITICAL PART: "...and send them to port 8096 inside this container"
+    - "traefik.http.services.jellyfin.loadbalancer.server.port=8096"
+    networks:
+    - web
+
+networks:
+  web:
+    external: true
+
+
+# need to create external web traffic using docker 
+# docker network create web

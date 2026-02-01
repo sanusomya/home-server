@@ -1,0 +1,13 @@
+services:
+  coredns:
+    image: coredns/coredns:latest
+    container_name: coredns
+    command: -conf /root/Corefile
+    ports:
+      - "53:53/udp"
+      - "53:53/tcp"
+      # Expose metrics port (optional, useful for Prometheus/Grafana)
+      - "9153:9153" 
+    volumes:
+      - ./config:/root/
+    restart: 'unless-stopped'

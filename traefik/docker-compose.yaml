@@ -1,0 +1,30 @@
+version: "3.8"
+
+services:
+  # 1. Traefik: The Reverse Proxy
+  traefik:
+    image: traefik:latest
+    container_name: traefik
+    command:
+      # Enable the dashboard (so you can see what's happening)
+      - "--api.insecure=true"
+      # Tell Traefik to listen to Docker
+      - "--providers.docker=true"
+      # Don't expose containers by default (security best practice)
+      - "--providers.docker.exposedbydefault=false"
+      # Set up the "EntryPoints" (ports)
+      - "--entrypoints.web.address=:80"
+    ports:
+      - "80:80"     # The Web Port
+      - "8080:8080" # The Dashboard Port
+    volumes:
+      # Traefik needs to talk to the Docker Socket to see other containers
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: "unless-stopped"
+    # network web needs to be configured to make traefik read from the same internal network
+    networks:
+    - web
+
+networks:
+  web:
+    external: true
